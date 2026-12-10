@@ -5,6 +5,9 @@ import './style.css';
 const app=document.querySelector('#app');
 const sb=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_KEY);
 const admin=location.pathname.startsWith('/admin');
+const loyaltyRoute=['loyalty','cashier','loyalty-settings'].includes(location.pathname.split('/')[1]);
+const loyaltyDemo=import.meta.env.DEV && new URLSearchParams(location.search).has('demo');
+const loyaltyEnabled=import.meta.env.VITE_MEDRAK_LOYALTY==='1'||loyaltyDemo;
 const demo=location.pathname==='/';
 const branch=new URLSearchParams(location.search).get('branch')||'main';
 const categories=[
@@ -21,7 +24,7 @@ const money=(v)=>new Intl.NumberFormat(en?'en-SA':'ar-SA',{maximumFractionDigits
 const image=(i)=>'<img width="200" height="200" src="'+url(i.image)+'" alt="" loading="lazy">';
 function menuShell(){
  document.documentElement.lang=t('ar','en');document.documentElement.dir=t('rtl','ltr');
- app.innerHTML='<header class="wrap mast"><a href="'+(demo?'/':'/menu/')+'" aria-label="Medrak"><img src="/images/logo.png" alt="مدراك"></a><div><button id="lang">'+t('English','العربية')+'</button></div></header><main class="wrap"><div class="hero"><div><h1>'+t('قائمة مدراك','Medrak menu')+'</h1><p>'+t('حيث تدرك معنى القهوة','Discover the meaning of coffee')+'</p></div></div><nav id="tabs" aria-label="'+t('أقسام المنيو','Menu categories')+'"></nav><label class="search"><span>'+t('بحث','Search')+'</span><input type="search" id="query" placeholder="'+t('ابحث باسم الصنف','Find a menu item')+'"></label>'+(demo?'<p class="previewNote">'+t('معاينة مدراك · أسعار الحلا والسعرات مؤقتة','Medrak preview · Dessert prices and calories are provisional')+' · <a href="/admin/">'+t('لوحة الإدارة','Dashboard')+'</a></p>':'')+'<div id="results" aria-live="polite"></div></main><footer class="wrap">'+t('مدراك','Medrak')+'</footer>';
+ app.innerHTML='<header class="wrap mast"><a href="'+(demo?'/':'/menu/')+'" aria-label="Medrak"><img src="/images/logo.png" alt="مدراك"></a><div class="loyalty-actions">'+(loyaltyEnabled?'<a class="loyalty-link" href="/loyalty/'+(loyaltyDemo?'?demo':'')+'">'+t('كارت مدراك','Medrak rewards')+'</a>':'')+'<button id="lang">'+t('English','العربية')+'</button></div></header><main class="wrap"><div class="hero"><div><h1>'+t('قائمة مدراك','Medrak menu')+'</h1><p>'+t('حيث تدرك معنى القهوة','Discover the meaning of coffee')+'</p></div></div><nav id="tabs" aria-label="'+t('أقسام المنيو','Menu categories')+'"></nav><label class="search"><span>'+t('بحث','Search')+'</span><input type="search" id="query" placeholder="'+t('ابحث باسم الصنف','Find a menu item')+'"></label>'+(demo?'<p class="previewNote">'+t('معاينة مدراك · أسعار الحلا والسعرات مؤقتة','Medrak preview · Dessert prices and calories are provisional')+' · <a href="/admin/">'+t('لوحة الإدارة','Dashboard')+'</a></p>':'')+'<div id="results" aria-live="polite"></div></main><footer class="wrap">'+t('مدراك','Medrak')+'</footer>';
  document.querySelector('#lang').onclick=()=>{en=!en;localStorage.setItem('medrak-lang',t('ar','en'));menuShell();renderMenu()};
  const search=document.querySelector('#query');search.value=query;search.oninput=()=>{query=search.value;renderMenu()};
 }
@@ -56,6 +59,7 @@ async function adminPage(){
  return;
  }
  tools.innerHTML='<button id="logout">خروج</button>';
+ if(loyaltyEnabled) tools.insertAdjacentHTML('beforeend','<a class="loyalty-link" href="/cashier/">الكاشير</a> <a class="loyalty-link" href="/loyalty-settings/">إعدادات الولاء</a>');
  document.querySelector('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  const {data:editor,error:roleError}=await sb.from('menu_editors').select('user_id').maybeSingle();
  if(roleError||!editor){message.textContent='حسابك يحتاج صلاحية مدير المنيو.';return;}
@@ -92,5 +96,11 @@ async function adminPage(){
  }
  draw();
 }
-if(admin)adminPage().catch(()=>{app.textContent='تعذّر فتح لوحة الإدارة. أعد تحميل الصفحة.'});
+if(loyaltyRoute){
+ if(loyaltyEnabled) import('./loyalty.js').then(({showLoyalty})=>showLoyalty(app,sb)).catch(error=>{
+  app.textContent=error.message==='STAFF_ACCESS_REQUIRED'?'الحساب ده محتاج صلاحية كاشير.':error.message==='ADMIN_ACCESS_REQUIRED'?'تعديل نظام الأختام متاح لمدير المنيو.':'تعذّر فتح صفحة الولاء. أعد تحميل الصفحة.';
+ });
+ else app.textContent='كارت مدراك لسه في مرحلة التجربة.';
+}
+else if(admin)adminPage().catch(()=>{app.textContent='تعذّر فتح لوحة الإدارة. أعد تحميل الصفحة.'});
 else publicMenu().catch(()=>{app.textContent=t('تعذّر تحميل المنيو.','Unable to load the menu.')});
