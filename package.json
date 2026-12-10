@@ -1,0 +1,21 @@
+{
+  "name": "medrak-web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "predev": "node scripts/restore-assets.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/restore-assets.mjs",
+    "build": "vite build && mkdir -p dist/menu dist/admin && cp dist/index.html dist/menu/index.html && cp dist/index.html dist/admin/index.html"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "2.99.2",
+    "qrcode": "1.5.4",
+    "vite": "7.2.2"
+  }
+}
