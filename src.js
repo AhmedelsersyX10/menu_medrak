@@ -3,8 +3,9 @@ import QRCode from 'qrcode';
 import './style.css';
 
 const app=document.querySelector('#app');
-const sb=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_KEY);
 const admin=location.pathname.startsWith('/admin');
+const passwordRecovery=admin&&new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
+const sb=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_KEY);
 const demo=location.pathname==='/';
 const branch=new URLSearchParams(location.search).get('branch')||'main';
 const categories=[
@@ -51,9 +52,56 @@ async function adminPage(){
  app.innerHTML='<main class="wrap admin"><header class="mast"><a href="/menu/">منيو مدراك</a><h1>إدارة المنيو</h1></header><p id="message" role="status"></p><div id="tools"></div><div id="dashboard"></div></main>';
  const message=document.querySelector('#message'), dashboard=document.querySelector('#dashboard'),tools=document.querySelector('#tools');
  if(!session){
- dashboard.innerHTML='<form class="login"><label>البريد الإلكتروني<input type="email" name="email" autocomplete="email" required></label><button>إرسال رابط الدخول</button></form>';
- dashboard.querySelector('form').onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;const {error}=await sb.auth.signInWithOtp({email:new FormData(e.currentTarget).get('email'),options:{shouldCreateUser:false,emailRedirectTo:location.origin+'/admin/'}});message.textContent=error?'تعذّر إرسال رابط الدخول لهذا الحساب.':'راجع بريدك لفتح رابط الدخول.';btn.disabled=false;};
- return;
+  dashboard.innerHTML=`<form class="login">
+   <label>البريد الإلكتروني<input type="email" name="email" autocomplete="username" required></label>
+   <label>كلمة المرور<input type="password" name="password" autocomplete="current-password" required></label>
+   <button type="submit">دخول</button>
+   <button type="button" id="resetPassword">تعيين أو استعادة كلمة المرور</button>
+  </form>`;
+  const form=dashboard.querySelector('form');
+  const submit=form.querySelector('[type="submit"]');
+  const reset=form.querySelector('#resetPassword');
+  if(passwordRecovery||new URLSearchParams(location.hash.slice(1)).has('error_code')){
+   message.textContent='رابط الاستعادة غير صالح أو انتهت مدته. اطلب رابط جديد.';
+  }
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   const {email,password}=form.elements;
+   submit.disabled=reset.disabled=true;
+   try{
+    const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+    if(!error){location.replace('/admin/');return;}
+    message.textContent=error.status===429?'محاولات كتير. استنى شوية وجرّب تاني.':'تعذّر تسجيل الدخول. راجع البريد وكلمة المرور.';
+   }finally{submit.disabled=reset.disabled=false;}
+  };
+  reset.onclick=async()=>{
+   const email=form.elements.email;
+   if(!email.reportValidity())return;
+   submit.disabled=reset.disabled=true;
+   try{
+    const {error}=await sb.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:location.origin+'/admin/'});
+    message.textContent=error?'تعذّر إرسال رابط الاستعادة دلوقتي. جرّب بعد شوية.':'لو البريد مسجّل، هيوصلك رابط لتعيين كلمة المرور.';
+   }finally{submit.disabled=reset.disabled=false;}
+  };
+  return;
+ }
+ if(passwordRecovery){
+  dashboard.innerHTML=`<form class="login">
+   <label>كلمة المرور الجديدة<input type="password" name="newPassword" autocomplete="new-password" required></label>
+   <button type="submit">حفظ كلمة المرور</button>
+  </form>`;
+  const form=dashboard.querySelector('form');
+  const submit=form.querySelector('button');
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   submit.disabled=true;
+   try{
+    const {error}=await sb.auth.updateUser({password:form.elements.newPassword.value});
+    if(!error){location.replace('/admin/');return;}
+    message.textContent=error.code==='weak_password'?'اختار كلمة مرور أقوى.':'تعذّر حفظ كلمة المرور. اطلب رابط استعادة جديد لو الرابط انتهت مدته.';
+   }finally{submit.disabled=false;}
+  };
+  return;
  }
  tools.innerHTML='<button id="logout">خروج</button>';
  document.querySelector('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
