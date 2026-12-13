@@ -58,10 +58,11 @@ nav button{white-space:nowrap;border-radius:30px;font-weight:600;font-size:15px}
 h2{font-size:32px}h2 small{display:inline-block;font:14px Arial;margin-inline:4px;color:var(--muted)}
 .grid{gap:25px 20px}
 article{position:relative;min-width:0}
-.product{width:100%;padding:0;background:none;border:none;text-align:start;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 6px}
+.product{width:100%;padding:0;background:none;border:none;text-align:start;display:grid;gap:3px}
 .grid article img{grid-column:1/-1;border-radius:16px;margin-bottom:7px}
-.product b{font-size:17px}.product span{font-weight:bold;color:var(--brown);white-space:nowrap}
-.product small{grid-column:1/-1}
+.product b{font-size:17px;line-height:1.45}
+.product .price,.detail .price{color:var(--brown);font-size:20px;line-height:1.4;font-weight:700}
+.product .calories,.detail .calories{font-size:12px;line-height:1.5;color:var(--muted);font-weight:400}
 .like,.close{position:absolute;top:8px;inset-inline-end:8px;background:#fffbf1f2;color:#6f331d;border:0;border-radius:50%;padding:10px;display:grid;place-items:center}
 .like[aria-pressed=true] svg,#likes[aria-pressed=true] svg{fill:currentColor}
 .product em{position:absolute;top:12px;inset-inline-start:8px;background:#30190f;color:white;font-style:normal;padding:5px 10px;border-radius:10px;font-size:13px}
@@ -70,6 +71,7 @@ dialog{padding:24px;border-radius:22px;max-width:min(430px,96vw);overscroll-beha
 body:has(dialog[open]){overflow:hidden}
 .detail img{width:100%;border-radius:14px;aspect-ratio:1;object-fit:cover}
 .detail h2{margin:8px 0 0}
+.detail .price{display:block;font-size:27px;margin-block-start:10px}
 .close{z-index:1;font-size:23px;padding:0}
 #notice:not(:empty),.empty,aside{padding:12px;text-align:center;color:var(--brown);background:var(--paper);border-radius:12px;margin:12px 0}
 .loading{aspect-ratio:1;border-radius:18px;background:var(--line);margin-top:24px;animation:fade 1s infinite alternate}
@@ -107,8 +109,7 @@ iframe{width:100%;height:76dvh;border:none;border-radius:15px}
  .reward svg{width:24px}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
  .group{margin:14px 0}h2{font-size:28px;margin-bottom:8px}
- .product{display:flex;flex-direction:column;gap:0}
- .product b{font-size:16px;line-height:1.45}.product small{font-size:12px}
+ .product b{font-size:16px}
  .like{top:4px;inset-inline-end:4px;transform:scale(.83);transform-origin:top center}
  .product em{font-size:11px;padding:3px 6px}
  dialog:has(.detail){margin:auto auto 0;max-width:100%;width:100%;border-radius:20px 20px 0 0}

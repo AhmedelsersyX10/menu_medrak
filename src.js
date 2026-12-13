@@ -29,6 +29,7 @@ const url=(v)=>typeof v==='string'&&(/^\/images\/[\w.-]+$/.test(v)||v.startsWith
 let en=!admin&&localStorage.getItem('medrak-lang')==='en', tab=0, items=[], query='';
 const t=(a,b)=>en?b:a;
 const money=(v)=>new Intl.NumberFormat(en?'en-SA':'ar-SA',{maximumFractionDigits:2}).format(v)+' '+t('ر.س','SAR');
+const calories=(v)=>Number(v).toLocaleString(t('ar-SA','en'))+' '+t('سعرة حرارية','kcal');
 const sandbox=import.meta.env.VITE_PREVIEW==='1'
 const $=s=>document.querySelector(s)
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('v2:'+k))??d}catch{return d}}
@@ -98,14 +99,14 @@ function renderMenu(){
  if((tab&&tab!==g)||!list.length)return ''
  return `<section class="group"><h2>${escape(t(a,b))} <small>${list.length}</small></h2><div class="grid">${list.map(i=>{
  const n=items.indexOf(i)
- return `<article><button class="product" data-open="${n}">${picture(i)}${!i.available?'<em>'+t('نفد اليوم','Sold out')+'</em>':''}<b>${escape(t(i.ar,i.en))}</b><span>${money(i.price)}</span><small>${Number(i.kcal).toLocaleString(t('ar-SA','en'))} ${t('سعرة حرارية','kcal')}</small></button><button class="like" data-like="${n}" aria-label="${escape(t('مفضلة ','Favorite ')+t(i.ar,i.en))}" aria-pressed="${fav.has(i.id)}">${icon('heart')}</button></article>`
+ return `<article><button class="product" data-open="${n}">${picture(i)}${!i.available?'<em>'+t('نفد اليوم','Sold out')+'</em>':''}<b>${escape(t(i.ar,i.en))}</b><strong class="price">${money(i.price)}</strong><small class="calories">${calories(i.kcal)}</small></button><button class="like" data-like="${n}" aria-label="${escape(t('مفضلة ','Favorite ')+t(i.ar,i.en))}" aria-pressed="${fav.has(i.id)}">${icon('heart')}</button></article>`
  }).join('')}</div></section>`
  }).join('')||`<div class="empty">${onlyFav?t('اضغط على القلب لحفظ أصنافك المفضلة','Tap a heart to save favorites'):t('لا توجد أصناف مطابقة','No results')} <button id="clear">${t('عرض الكل','Show all')}</button></div>`
  bind('#clear',()=>$('[data-tab="0"]').click())
  bind('[data-like]',b=>{const id=items[b.dataset.like].id;fav.has(id)?fav.delete(id):fav.add(id);save('favorites',[...fav]);if(onlyFav)renderMenu();else b.setAttribute('aria-pressed',fav.has(id))})
  bind('[data-open]',b=>{
  const i=items[b.dataset.open];hit('open',i.id)
- modal(`<div class="detail">${picture(i)}<h2>${escape(t(i.ar,i.en))}</h2><small>${escape(t(i.en,i.ar))}</small><p>${escape(t(i.desc,i.descEn))}</p><b>${money(i.price)}</b> · ${i.kcal} ${t('سعرة حرارية','kcal')} ${i.available?'':t(' · نفد اليوم',' · Sold out')}</div>`)
+ modal(`<div class="detail">${picture(i)}<h2>${escape(t(i.ar,i.en))}</h2><small>${escape(t(i.en,i.ar))}</small><strong class="price">${money(i.price)}</strong>${i.available?'':`<small>${t('نفد اليوم','Sold out')}</small>`}<p>${escape(t(i.desc,i.descEn))}</p><small class="calories">${calories(i.kcal)}</small></div>`)
  })
 }
 async function publicMenu(){
